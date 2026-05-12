@@ -1,0 +1,9 @@
+{
+  "name": "lightning-out-host",
+  "version": "1.0.0",
+  "description": "Lightning Out host container - embeds a Salesforce Flow on an external static web page",
+  "scripts": {
+    "dev": "npx serve public",
+    "build": "echo 'Static site — no build step needed'"
+  }
+}

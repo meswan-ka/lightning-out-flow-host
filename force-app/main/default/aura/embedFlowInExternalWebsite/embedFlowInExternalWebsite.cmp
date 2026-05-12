@@ -1,0 +1,5 @@
+<aura:component implements="flexipage:availableForAllPageTypes" access="GLOBAL">
+    <aura:attribute name="flowApiName" type="String" access="GLOBAL" />
+    <aura:handler name="init" value="{!this}" action="{!c.init}" />
+    <lightning:flow aura:id="flowData" onstatuschange="{!c.handleStatusChange}" />
+</aura:component>
