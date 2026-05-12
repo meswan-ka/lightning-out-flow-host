@@ -74,16 +74,14 @@ The Site's Guest User must be able to **run the flow** and **read/write the obje
 
 #### 3a. Flow access
 
-Modern orgs (Spring '23+) override profile-level Flow access with **Flow Distribution**.
+Two parts: configure how the flow runs, then expose it to the Guest User.
 
-1. `Setup → Flows` → open your Screen Flow → click **Show Advanced** (or **Edit Flow Properties**).
-2. In the **API Version for Running the Flow** row, confirm the version is current.
-3. Set **How to Run the Flow** to **System Context With Sharing — Enforces Record-Level Access**, *unless* you have a specific reason to use System Context Without Sharing. For guest-facing flows, **User Context** is safest if your flow can run with the limited Guest User permissions.
-4. Save and **Activate** the flow.
-5. Still in the flow detail view, click the **Flow Distribution** sub-tab (older UI: **Flow Properties → "Who can run this flow"**).
-6. Add the **Site Guest User profile** to the allowed list. The profile name usually looks like `Flow Host Profile`.
-
-If your org doesn't show **Flow Distribution**, fall back to the profile route: on the Guest User profile, scroll to **Flow Access** and enable your specific flow.
+1. `Setup → Flows` → open your Screen Flow → click **Edit Flow Properties**.
+   - **API Version for Running the Flow**: confirm the version is current.
+   - **How to Run the Flow**: pick **System Context With Sharing — Enforces Record-Level Access** by default. Use **User Context** only if the Guest User has all the permissions the flow needs and you want guest-level enforcement; avoid **System Context Without Sharing** unless you have a specific reason.
+   - Save the properties, then **Activate** the flow.
+2. `Setup → Sites` → click your site → **Public Access Settings** → scroll to **Enabled Flow Access** → **Edit**.
+3. Move your flow from **Available Flows** to **Enabled Flows**, then **Save**.
 
 #### 3b. Object and field permissions
 
@@ -95,7 +93,7 @@ On the Site Guest User profile from step 2:
    - Avoid granting more than the flow needs. Guest User is internet-exposed.
 3. **Field-Level Security**: enable **Visible** for every field the flow touches (inputs and outputs). Leave the rest hidden.
 
-You can do the same via a **Permission Set** assigned to the Guest User instead of editing the profile — usually cleaner. Create the permission set, grant it the object/field/flow access, then open the Guest User record itself (from the Site detail page → **Public Access Settings → View Users → ` *Site Guest User* `**) and assign the permission set under **Permission Set Assignments**.
+You can do the same via a **Permission Set** assigned to the Guest User instead of editing the profile — usually cleaner. Create the permission set and grant it the object/field/flow access, then from the permission set's detail page click **Manage Assignments → Add Assignment**, and assign it to the **Site Guest User**.
 
 #### 3c. Sharing (only if your flow queries existing records)
 
@@ -107,9 +105,11 @@ If the flow reads existing records (not just inserts new ones), the Guest User n
 
 > Salesforce's "Secure guest user record access" critical update is permanently on. Guests cannot see records unless explicitly shared.
 
-### 4. Add CORS Allowed Origins
+### 4. Configure CORS and CSP
 
-The browser will block the call from your host page to Salesforce unless its origin is on the CORS allowlist.
+The browser will block the call from your host page to Salesforce unless **two** allowlists are configured: CORS (who can call the Site) and CSP Trusted Sites (which external origins Lightning is allowed to interact with).
+
+#### 4a. CORS Allowed Origins
 
 1. `Setup → Security → CORS` → **New**.
 2. **Origin URL Pattern**: enter the *exact origin* (scheme + host + optional port) of the page that will load `index.html`.
@@ -123,6 +123,15 @@ Common mistakes:
 - Trailing slash → invalid. Use `https://example.com`, not `https://example.com/`.
 - Including a path → invalid. CORS is origin-only.
 - Forgetting `http://localhost:3000` during development → silent CORS error in the devtools console.
+
+#### 4b. CSP Trusted Sites
+
+1. `Setup → Security → CSP Trusted Sites → New Trusted Site`.
+2. **Trusted Site Name**: `flow_host_origin`
+3. **Trusted Site URL**: `https://your-host.example.com` (the page hosting `index.html`).
+4. **Context**: `All`.
+5. Check the directives the embedded content needs — typically **connect-src**, **frame-src**, and **script-src**.
+6. Save. Repeat for each host origin (including `http://localhost:3000` for development if you'll be loading anything cross-origin while testing).
 
 ### 5. Update Host Page Config
 
