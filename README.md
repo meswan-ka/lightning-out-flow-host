@@ -54,10 +54,6 @@ Verify in Setup:
 
 ### 2. Create a Salesforce Site
 
-You have two options. Pick **one** — Classic Sites is simpler; Experience Cloud is the modern path. Both work for Lightning Out.
-
-#### Option A — Classic Sites (simplest)
-
 1. `Setup → User Interface → Sites and Domains → Sites`.
 2. If prompted, register a domain (e.g. `yourcompany-dev-ed.my.salesforce-sites.com`) and accept the terms. **This is one-time per org and cannot be changed.**
 3. Click **New**.
@@ -69,18 +65,6 @@ You have two options. Pick **one** — Classic Sites is simpler; Experience Clou
 5. Save.
 6. Back on the Sites list, copy the **Site URL**. It looks like `https://yourcompany-dev-ed.my.salesforce-sites.com/flowhost`. Save this for step 5.
 7. Click the Site Label to open it, then click **Public Access Settings** at the top. This opens the **Site Guest User profile** — keep this tab open for step 3.
-
-#### Option B — Experience Cloud (Digital Experiences)
-
-1. `Setup → Feature Settings → Digital Experiences → Settings`. Make sure **Enable Digital Experiences** is checked and a domain is set. Save.
-2. `Setup → Digital Experiences → All Sites → New`.
-3. Pick the **Build Your Own (LWR)** or **Build Your Own (Aura)** template. (LWR works; the Lightning Out call happens client-side regardless of template.)
-4. Name it `Flow Host`, URL suffix `flowhost`. Create.
-5. In **Builder**, click **Settings → General** and set the site to **Public** (guests can access).
-6. **Settings → Security & Privacy**: set **Security Level** to *Relaxed CSP* (or add the host page origin under **Trusted Sites for Scripts** — see step 4b).
-7. **Publish** the site, then in `Setup → Digital Experiences → All Sites`, click **Activate** in the row's dropdown.
-8. Copy the **URL** column value. It looks like `https://yourcompany.my.site.com/flowhost`. Save it for step 5.
-9. From the site row, click **Workspaces → Administration → Pages → Go to Force.com**, then **Public Access Settings**. This opens the **Site Guest User profile** — keep this tab open for step 3.
 
 > The Guest User profile is unique per site. Don't confuse it with a regular profile of the same name.
 
@@ -97,7 +81,7 @@ Modern orgs (Spring '23+) override profile-level Flow access with **Flow Distrib
 3. Set **How to Run the Flow** to **System Context With Sharing — Enforces Record-Level Access**, *unless* you have a specific reason to use System Context Without Sharing. For guest-facing flows, **User Context** is safest if your flow can run with the limited Guest User permissions.
 4. Save and **Activate** the flow.
 5. Still in the flow detail view, click the **Flow Distribution** sub-tab (older UI: **Flow Properties → "Who can run this flow"**).
-6. Add the **Site Guest User profile** to the allowed list. The profile name usually looks like `Flow Host Profile` (Classic Sites) or `Flow Host Public Site Guest User` (Experience Cloud).
+6. Add the **Site Guest User profile** to the allowed list. The profile name usually looks like `Flow Host Profile`.
 
 If your org doesn't show **Flow Distribution**, fall back to the profile route: on the Guest User profile, scroll to **Flow Access** and enable your specific flow.
 
@@ -111,7 +95,7 @@ On the Site Guest User profile from step 2:
    - Avoid granting more than the flow needs. Guest User is internet-exposed.
 3. **Field-Level Security**: enable **Visible** for every field the flow touches (inputs and outputs). Leave the rest hidden.
 
-You can do the same via a **Permission Set** assigned to the Guest User instead of editing the profile — usually cleaner. Create a permission set, grant it the object/field/flow access, then in `Setup → Digital Experiences → All Sites → ` your site → **Administration → Permission Sets**, assign it to the Guest User.
+You can do the same via a **Permission Set** assigned to the Guest User instead of editing the profile — usually cleaner. Create the permission set, grant it the object/field/flow access, then open the Guest User record itself (from the Site detail page → **Public Access Settings → View Users → ` *Site Guest User* `**) and assign the permission set under **Permission Set Assignments**.
 
 #### 3c. Sharing (only if your flow queries existing records)
 
@@ -123,11 +107,9 @@ If the flow reads existing records (not just inserts new ones), the Guest User n
 
 > Salesforce's "Secure guest user record access" critical update is permanently on. Guests cannot see records unless explicitly shared.
 
-### 4. Configure CORS and CSP
+### 4. Add CORS Allowed Origins
 
-The browser will block the call from your host page to Salesforce unless **two** things are allowed: CORS (who can call the Site) and, for Experience Cloud, CSP (what scripts the Site can interact with).
-
-#### 4a. CORS Allowed Origins
+The browser will block the call from your host page to Salesforce unless its origin is on the CORS allowlist.
 
 1. `Setup → Security → CORS` → **New**.
 2. **Origin URL Pattern**: enter the *exact origin* (scheme + host + optional port) of the page that will load `index.html`.
@@ -141,19 +123,6 @@ Common mistakes:
 - Trailing slash → invalid. Use `https://example.com`, not `https://example.com/`.
 - Including a path → invalid. CORS is origin-only.
 - Forgetting `http://localhost:3000` during development → silent CORS error in the devtools console.
-
-#### 4b. CSP Trusted Sites (Experience Cloud only)
-
-If you used Option B (Experience Cloud) and *did not* set Security Level to *Relaxed CSP*:
-
-1. `Setup → Security → CSP Trusted Sites → New Trusted Site`.
-2. **Trusted Site Name**: `flow_host_origin`
-3. **Trusted Site URL**: `https://your-host.example.com`
-4. **Context**: select your Experience Cloud site (not "All").
-5. Check **Allow site for connect-src**, **frame-src**, and **script-src** depending on how you embed (script-src for inline scripts; frame-src if your host page sits inside an iframe).
-6. Save.
-
-Classic Sites skip this — there's no per-site CSP for them.
 
 ### 5. Update Host Page Config
 
